@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuizForge</title>
+<style>
+:root{--bg:#fff;--grid:#e6e9ef;--ink:#0f172a;--mut:#64748b;--card:#ffffffee;--line:#d9dee7;--acc:#4f46e5;--accfg:#fff;--ok:#16a34a;--okbg:#dcfce7;--bad:#dc2626;--badbg:#fee2e2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1020;--grid:#1a2138;--ink:#e8ecf5;--mut:#94a3b8;--card:#121a30ee;--line:#27314d;--acc:#818cf8;--accfg:#0b1020;--okbg:#0f3a22;--badbg:#44161a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1020;--grid:#1a2138;--ink:#e8ecf5;--mut:#94a3b8;--card:#121a30ee;--line:#27314d;--acc:#818cf8;--accfg:#0b1020;--okbg:#0f3a22;--badbg:#44161a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+#app{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:2px 0 20px}
+.card{background:var(--card);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+button,.btn{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;font-weight:600}
+button:hover{border-color:var(--acc)}
+.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.dng{color:var(--bad)}
+.drop{display:block;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:22px;cursor:pointer;color:var(--mut)}
+.drop:hover,.drop.on{border-color:var(--acc);color:var(--ink)}
+input[type=file]{display:none}
+textarea,select{width:100%;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+details summary{cursor:pointer;font-weight:600;color:var(--mut)}
+pre{background:rgba(100,116,139,.12);padding:12px;border-radius:10px;overflow-x:auto;font-size:12px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;background:var(--card)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0 16px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.q{font-size:19px;font-weight:700;margin:0 0 14px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-bottom:10px;padding:13px 14px;font-weight:500}
+.opt b{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(100,116,139,.15);font-size:13px}
+.opt.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opt.ok b{background:var(--ok);color:#fff}
+.opt.no{background:var(--badbg);border-color:var(--bad);color:var(--bad);animation:sh .35s}
+.opt.no b{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default;opacity:1}.opt.dim{opacity:.55}
+.fb{border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-size:14px}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.no{background:var(--badbg);color:var(--bad)}
+.fb span{color:var(--ink)}
+.big{font-size:56px;font-weight:800;letter-spacing:-.03em;margin:4px 0}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.tog input{width:20px;height:20px}
+.miss{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.miss small{color:var(--mut);display:block}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+#toast.show{opacity:1}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+const app=document.getElementById('app');
+let lib=[];try{lib=JSON.parse(localStorage.getItem('quizforge')||'[]')}catch(e){lib=[]}
+let S=null,setupId=null;
+const save=()=>{try{localStorage.setItem('quizforge',JSON.stringify(lib))}catch(e){toast('Could not save to browser storage')}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3200)}
+function rnd(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return Math.floor(a[0]/4294967296*n)}catch(e){return Math.floor(Math.random()*n)}}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function normalize(raw,fb){
+  const obj=Array.isArray(raw)?{questions:raw}:raw;
+  const qs=obj&&(obj.questions||obj.quiz);
+  if(!Array.isArray(qs)||!qs.length)throw new Error('No "questions" array found');
+  const title=String(obj.title||obj.course||obj.courseTitle||fb||'Untitled quiz').trim();
+  return{title,questions:qs.map((x,n)=>{
+    const q=x.question||x.q,o=x.options||x.choices;
+    if(!q||!Array.isArray(o)||o.length<2)throw new Error('Question '+(n+1)+' needs text and at least 2 options');
+    let a=x.answer??x.correct??x.correctAnswer,i=-1;
+    if(typeof a==='number')i=a;
+    else if(typeof a==='string'){const t=a.trim().toLowerCase();i=o.findIndex(v=>String(v).trim().toLowerCase()===t);if(i<0&&/^[a-z]$/.test(t))i=t.charCodeAt(0)-97}
+    if(!(i>=0&&i<o.length))throw new Error('Question '+(n+1)+' has an invalid answer');
+    return{q:String(q),o:o.map(String),a:i,e:x.explanation?String(x.explanation):''}
+  })}
+}
+function addText(txt,fb){
+  try{
+    const z=normalize(JSON.parse(txt),fb),old=lib.find(l=>l.title.toLowerCase()===z.title.toLowerCase());
+    if(old){old.questions=z.questions;toast('Updated "'+z.title+'"')}
+    else{lib.unshift({id:Date.now()+rnd(999),title:z.title,questions:z.questions,best:null,plays:0});toast('Added "'+z.title+'" ('+z.questions.length+' questions)')}
+    save();return true
+  }catch(e){toast((fb?fb+': ':'')+(e.message||'Invalid JSON'));return false}
+}
+async function addFiles(files){
+  for(const f of files){const t=await f.text();addText(t,f.name.replace(/\.json$/i,''))}
+  home()
+}
+
+const PROMPT='Read the study material I give you and create a multiple choice quiz. Reply with ONLY valid JSON in this shape:\n{"title":"<course code and title>","questions":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"short reason"}]}\nRules: "answer" is the 0-based index of the correct option. Give 4 options per question. Cover the whole material. No text outside the JSON.';
+
+function home(){
+  S=null;setupId=null;
+  app.innerHTML=`<h1>QuizForge</h1><p class="sub">Upload a JSON quiz, practise, track your score.</p>
+  <div class="card"><label class="drop" id="drop"><input type="file" id="fi" accept=".json,application/json" multiple><b>Tap to upload JSON quiz files</b><br><small>or drag and drop here</small></label>
+  <details style="margin-top:12px"><summary>Or paste JSON</summary><textarea id="pt" placeholder='{"title":"...","questions":[...]}'></textarea><div class="row" style="margin-top:8px"><button class="pri" id="pb">Add quiz</button></div></details>
+  <details style="margin-top:12px"><summary>JSON format and AI prompt</summary><pre>{
+  "title": "CSC 201 Data Structures",
+  "questions": [
+    {
+      "question": "Which structure is LIFO?",
+      "options": ["Queue","Stack","Tree","Graph"],
+      "answer": 1,
+      "explanation": "A stack pops the last item pushed."
+    }
+  ]
+}</pre><p class="sub" style="margin:0 0 8px">"answer" is the 0-based option index. The exact option text or a letter (A, B...) also works. Uploading a quiz with an existing title replaces it.</p><button id="cp">Copy prompt for your AI</button></details></div>
+  <h2>Your quizzes</h2><div id="lib">${lib.length?lib.map(l=>`<div class="card"><div class="row"><div class="sp"><b>${esc(l.title)}</b><div class="sub" style="margin:0">${l.questions.length} questions · ${l.plays||0} plays${l.best!=null?' · best '+l.best+'%':''}</div></div><button class="pri" data-s="${l.id}">Start</button><button class="dng" data-d="${l.id}">Delete</button></div></div>`).join(''):'<p class="sub">No quizzes yet. Upload a JSON file to begin.</p>'}</div>`;
+  const fi=document.getElementById('fi'),dr=document.getElementById('drop');
+  fi.onchange=()=>addFiles([...fi.files]);
+  dr.ondragover=e=>{e.preventDefault();dr.classList.add('on')};dr.ondragleave=()=>dr.classList.remove('on');
+  dr.ondrop=e=>{e.preventDefault();dr.classList.remove('on');addFiles([...e.dataTransfer.files])};
+  document.getElementById('pb').onclick=()=>{if(addText(document.getElementById('pt').value,''))home()};
+  document.getElementById('cp').onclick=async()=>{try{await navigator.clipboard.writeText(PROMPT);toast('Prompt copied')}catch(e){toast('Copy failed, select the format above manually')}};
+  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>setup(+b.dataset.s));
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const q=lib.find(l=>l.id==b.dataset.d);if(confirm('Delete "'+q.title+'"?')){lib=lib.filter(l=>l!==q);save();home()}});
+}
+
+function setup(id){
+  const q=lib.find(l=>l.id===id),n=q.questions.length;setupId=id;
+  const opts=[...new Set([10,20,50,n].filter(x=>x<=n))].sort((a,b)=>a-b);
+  app.innerHTML=`<button id="bk">Back</button><div class="card" style="margin-top:14px"><h2>${esc(q.title)}</h2><p class="sub">${n} questions${q.best!=null?' · best '+q.best+'%':''}</p>
+  <label class="sub">Number of questions</label><select id="cn">${opts.map(o=>`<option value="${o}" ${o===n?'selected':''}>${o===n?'All ('+o+')':o}</option>`).join('')}</select>
+  <div class="tog"><span>Shuffle questions</span><input type="checkbox" id="sq" checked></div>
+  <div class="tog"><span>Shuffle answer options</span><input type="checkbox" id="so" checked></div>
+  <button class="pri" id="go" style="width:100%;margin-top:8px">Begin quiz</button></div>`;
+  document.getElementById('bk').onclick=home;
+  document.getElementById('go').onclick=()=>begin(q,+document.getElementById('cn').value,sq.checked,so.checked);
+}
+function build(q,cnt,sq,so){
+  let qs=sq?shuffle(q.questions):q.questions.slice();
+  return qs.slice(0,cnt).map(x=>{
+    const idx=x.o.map((_,i)=>i),ord=so?shuffle(idx):idx;
+    return{q:x.q,o:ord.map(i=>x.o[i]),a:ord.indexOf(x.a),e:x.e}
+  })
+}
+function begin(q,cnt,sq,so){S={quiz:q,cnt,sq,so,qs:build(q,cnt,sq,so),i:0,score:0,streak:0,top:0,sel:null,miss:[],retry:false};play()}
+
+function play(){
+  const s=S,x=s.qs[s.i],L='ABCDEFGH';
+  app.innerHTML=`<div class="row"><button id="qt">Quit</button><span class="sp"></span><span class="pill">Streak ${s.streak}</span><span class="pill">Score ${s.score}/${s.qs.length}</span></div>
+  <div class="bar"><i style="width:${s.i/s.qs.length*100}%"></i></div>
+  <div class="card"><div class="sub" style="margin:0 0 6px">Question ${s.i+1} of ${s.qs.length}</div><p class="q">${esc(x.q)}</p>
+  ${x.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${L[i]||i+1}</b><span>${esc(o)}</span></button>`).join('')}<div id="fb"></div><div id="nx"></div></div>`;
+  document.getElementById('qt').onclick=()=>{if(confirm('Quit this quiz?'))home()};
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+}
+function pick(i){
+  const s=S,x=s.qs[s.i];if(s.sel!==null)return;s.sel=i;
+  const ok=i===x.a,btns=[...app.querySelectorAll('.opt')];
+  btns.forEach((b,k)=>{b.disabled=true;if(k===x.a)b.classList.add('ok');else if(k===i)b.classList.add('no');else b.classList.add('dim')});
+  if(ok){s.score++;s.streak++;s.top=Math.max(s.top,s.streak)}else{s.streak=0;s.miss.push({q:x.q,you:x.o[i],right:x.o[x.a],e:x.e,src:x})}
+  document.getElementById('fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><b>${ok?'Correct!':'Incorrect'}</b>${ok?'':' <span>Answer: '+esc(x.o[x.a])+'</span>'}${x.e?'<div><span>'+esc(x.e)+'</span></div>':''}</div>`;
+  const last=s.i===s.qs.length-1;
+  document.getElementById('nx').innerHTML=`<button class="pri" id="nb" style="width:100%">${last?'See results':'Next question'}</button>`;
+  document.getElementById('nb').onclick=next;document.getElementById('nb').focus();
+  document.querySelector('.pill:last-of-type').textContent='Score '+s.score+'/'+s.qs.length;
+  document.querySelectorAll('.pill')[0].textContent='Streak '+s.streak;
+}
+function next(){S.sel=null;if(S.i===S.qs.length-1)return done();S.i++;play()}
+
+function done(){
+  const s=S,n=s.qs.length,pct=Math.round(s.score/n*100);
+  if(!s.retry){const q=lib.find(l=>l.id===s.quiz.id);if(q){q.plays=(q.plays||0)+1;if(s.cnt>=Math.min(10,q.questions.length)&&(q.best==null||pct>q.best))q.best=pct;save()}}
+  const msg=pct>=90?'Outstanding':pct>=70?'Solid work':pct>=50?'Getting there':'Keep practising';
+  app.innerHTML=`<div class="card" style="text-align:center"><div class="sub" style="margin:0">${esc(s.quiz.title)}</div><div class="big" style="color:${pct>=50?'var(--ok)':'var(--bad)'}">${pct}%</div><b>${msg}</b><p class="sub">${s.score} of ${n} correct · best streak ${s.top}</p>
+  <div class="row" style="justify-content:center">${s.miss.length?'<button class="pri" id="rm">Retry missed ('+s.miss.length+')</button>':''}<button id="ra">Restart</button><button id="hm">Home</button></div></div>
+  ${s.miss.length?'<h2>Review missed</h2><div class="card">'+s.miss.map(m=>`<div class="miss"><b>${esc(m.q)}</b><small>Your answer: ${esc(m.you)}</small><small style="color:var(--ok)">Correct: ${esc(m.right)}</small>${m.e?'<small>'+esc(m.e)+'</small>':''}</div>`).join('')+'</div>':''}`;
+  document.getElementById('hm').onclick=home;
+  document.getElementById('ra').onclick=()=>begin(s.quiz,s.cnt,s.sq,s.so);
+  const rm=document.getElementById('rm');
+  if(rm)rm.onclick=()=>{const qs=shuffle(s.miss.map(m=>m.src)).map(x=>{const ord=s.so?shuffle(x.o.map((_,i)=>i)):x.o.map((_,i)=>i);return{q:x.q,o:ord.map(i=>x.o[i]),a:ord.indexOf(x.a),e:x.e}});
+    S={quiz:s.quiz,cnt:s.cnt,sq:s.sq,so:s.so,qs,i:0,score:0,streak:0,top:0,sel:null,miss:[],retry:true};play()};
+}
+document.addEventListener('keydown',e=>{
+  if(!S||document.activeElement&&/TEXTAREA|SELECT|INPUT/.test(document.activeElement.tagName))return;
+  const opts=app.querySelectorAll('.opt');if(!opts.length)return;
+  if(S.sel===null){const k=parseInt(e.key);if(k>=1&&k<=opts.length)pick(k-1);else{const c='abcdefgh'.indexOf(e.key.toLowerCase());if(c>=0&&c<opts.length&&e.key.length===1)pick(c)}}
+  else if(e.key==='Enter'){e.preventDefault();next()}
+});
+home();
+</script>
+</body>
+</html>
