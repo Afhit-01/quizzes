@@ -100,7 +100,7 @@ const PROMPT=[
 '',
 'Give exactly 4 options of similar length and structure, with plausible distractors based on real misconceptions. The correct answer must not stand out by length, detail, or sophistication. No letter or number prefixes on options. Each question needs exactly one defensible answer, with no duplicates. Spread correct answers evenly across indexes 0 to 3.',
 '',
-'Reply with ONLY valid JSON in this shape, with no text or code fences outside it:',
+'Output: If you can create files, return the result as a downloadable .json file. Otherwise, put the entire JSON inside a single code block, with no other text before or after it. The JSON must be valid and in exactly this shape:',
 '{"title":"<course code and title>","questions":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"short reason"}]}',
 'Rules: "answer" is the 0-based index of the correct option. Give 4 options per question. Escape special characters so the JSON is valid.',
 '',
