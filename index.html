@@ -93,7 +93,19 @@ async function addFiles(files){
   home()
 }
 
-const PROMPT='Read the study material I give you and create a multiple choice quiz. Reply with ONLY valid JSON in this shape:\n{"title":"<course code and title>","questions":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"short reason"}]}\nRules: "answer" is the 0-based index of the correct option. Give 4 options per question. Cover the whole material. No text outside the JSON.';
+const PROMPT=[
+'You are a rigorous university examiner. Read the uploaded study material and write exceptionally difficult multiple-choice questions based STRICTLY on it. Use nothing from outside the material, cover all of it including subtle details, and make every question traceable to something it explicitly teaches.',
+'',
+'Test understanding, not recall: at least 70% of questions should need reasoning, application to new but material-consistent scenarios, distinguishing close concepts, or combining ideas from different sections. Difficulty must come from precision, never confusing wording.',
+'',
+'Give exactly 4 options of similar length and structure, with plausible distractors based on real misconceptions. The correct answer must not stand out by length, detail, or sophistication. No letter or number prefixes on options. Each question needs exactly one defensible answer, with no duplicates. Spread correct answers evenly across indexes 0 to 3.',
+'',
+'Reply with ONLY valid JSON in this shape, with no text or code fences outside it:',
+'{"title":"<course code and title>","questions":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"short reason"}]}',
+'Rules: "answer" is the 0-based index of the correct option. Give 4 options per question. Escape special characters so the JSON is valid.',
+'',
+'Total number of questions: _'
+].join('\n');
 
 function home(){
   S=null;setupId=null;
